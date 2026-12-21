@@ -3,3 +3,9 @@ __pycache__/
 .pytest_cache/
 terraform/.terraform/
 terraform/*.tfstate*
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars

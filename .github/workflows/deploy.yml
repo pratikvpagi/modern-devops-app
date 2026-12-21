@@ -1,0 +1,37 @@
+name: CI/CD FastAPI to AWS
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Run pytest with uv
+        run: |
+          uv sync --extra dev
+          uv run python -m pytest
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy Docker container to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            if [ ! -d "modern-devops-app" ]; then
+              git clone https://github.com/pratikvpagi/modern-devops-app.git modern-devops-app
+            fi
+            cd modern-devops-app
+            git pull origin main
+            docker build -t fastapi-app .
+            docker stop fastapi-container || true
+            docker rm fastapi-container || true
+            docker run -d --name fastapi-container -p 8000:8000 fastapi-app
